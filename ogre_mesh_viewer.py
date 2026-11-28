@@ -679,6 +679,8 @@ class MeshViewer(OgreBites.ApplicationContext, OgreBites.InputListener):
         return True
 
     def _toggle_bbox(self):
+        if self.entity is None:
+            return
         enode = self.entity.getParentSceneNode()
         enode.showBoundingBox(not enode.getShowBoundingBox())
 

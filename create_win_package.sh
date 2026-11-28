@@ -11,7 +11,7 @@ cd winpkg
 
 PYVER=3.10.10
 
-[ -f ogre-sdk.zip ] || curl -L https://dl.cloudsmith.io/public/ogrecave/ogre/raw/versions/v14.6.3/ogre-sdk-v14.6.3-msvc142-x64.zip -o ogre-sdk.zip
+[ -f ogre-sdk.zip ] || curl -L https://dl.cloudsmith.io/public/ogrecave/ogre/raw/versions/v14.6.4/ogre-sdk-v14.6.4-msvc142-x64.zip -o ogre-sdk.zip
 [ -f python-${PYVER}-embed-amd64.zip ] || curl -LO https://www.python.org/ftp/python/${PYVER}/python-${PYVER}-embed-amd64.zip
 [ -f tcltk-${PYVER}-amd64.msi ] || curl -L -o tcltk-${PYVER}-amd64.msi https://www.python.org/ftp/python/${PYVER}/amd64/tcltk.msi
 rm -rf package

@@ -6,16 +6,17 @@ on:
     branches: [master]
 jobs:
   linux:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
+    - uses: actions/checkout@v4
     - name: Install Dependencies
       run: |
         sudo apt update
-        sudo apt install -y python3-pip python3-tk xvfb libxrandr2 libegl1
-        pip3 install ogre-python pylint
-    - uses: actions/checkout@v4
+        sudo apt install -y python3-venv python3-tk xvfb libxrandr2 libegl1
+        python3 -m venv .venv
+        .venv/bin/pip install "ogre-python==14.6.4" pylint
     - name: Test
       run: |
-        pylint *.py
+        .venv/bin/pylint *.py
         cd test
-        xvfb-run timeout --preserve-status 5s python3 ../ogre_mesh_viewer.py cube.obj
+        xvfb-run timeout --preserve-status 5s ../.venv/bin/python ../ogre_mesh_viewer.py cube.obj

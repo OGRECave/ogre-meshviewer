@@ -235,6 +235,17 @@ class MeshViewerGui(Ogre.RenderTargetListener):
         ImGui.BulletText(f"OgreMeshViewer: {__version__}")
         ImGui.BulletText(f"Ogre:  {Ogre.__version__}")
         ImGui.BulletText(f"ImGui: {ImGui.GetVersion()}")
+        if os.name == "nt":
+            updater = self.app.updater
+            if updater is None:
+                if ImGui.Button("Check for Updates"):
+                    self.app.check_updates()
+            elif updater.version is None:
+                ImGui.Text("Checking for updates..")
+            elif updater.version == __version__:
+                ImGui.Text("Your version is up to date.")
+            else:
+                ImGui.TextLinkOpenURL(f"Download Version {updater.version}", updater.url)
         ImGui.End()
 
     def draw_render_settings(self):
@@ -626,6 +637,12 @@ class MeshViewer(OgreBites.ApplicationContext, OgreBites.InputListener):
 
         self.next_rendersystem = ""
         self.next_campose = None
+
+        self.updater = None
+
+    def check_updates(self):
+        from ogre_release_check import Updater
+        self.updater = Updater(__version__)
 
     def keyPressed(self, evt):
         if evt.keysym.sym == OgreBites.SDLK_ESCAPE:

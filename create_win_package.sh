@@ -4,7 +4,8 @@
 # for MinGW use e.g. https://gitforwindows.org/
 # on Linux install msitools for msiextract
 
-VERSION=$(sed -n 's/^version: "\(.*\)"/\1/p' snapcraft.yaml)
+VERSION=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' ogre_mesh_viewer.py)
+[ -n "$VERSION" ] || { echo "cannot read __version__ from ogre_mesh_viewer.py" >&2; exit 1; }
 
 mkdir -p winpkg
 cd winpkg

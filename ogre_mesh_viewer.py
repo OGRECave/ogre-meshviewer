@@ -1,5 +1,7 @@
 #!/usr/bin/env python
 
+__version__ = "26.12"
+
 import os
 import time
 
@@ -230,6 +232,7 @@ class MeshViewerGui(Ogre.RenderTargetListener):
         ImGui.TextLinkOpenURL("MIT License.", "https://github.com/OGRECave/ogre-meshviewer/blob/master/LICENSE")
         ImGui.Text("by Pavel Rojtberg and contributors.")
         ImGui.Separator()
+        ImGui.BulletText(f"OgreMeshViewer: {__version__}")
         ImGui.BulletText(f"Ogre:  {Ogre.__version__}")
         ImGui.BulletText(f"ImGui: {ImGui.GetVersion()}")
         ImGui.End()

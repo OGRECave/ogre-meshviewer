@@ -28,7 +28,11 @@ if [ "${OS:-}" = "Windows_NT" ] || [ -n "${WSL_DISTRO_NAME:-}" ]; then
     HOST_WINDOWS=1
 fi
 
-VERSION=${VERSION:-$(sed -n 's/^version: "\(.*\)"/\1/p' snapcraft.yaml)}
+VERSION=${VERSION:-$(sed -n 's/^__version__ = "\(.*\)"/\1/p' ogre_mesh_viewer.py)}
+if [ -z "$VERSION" ]; then
+    echo "cannot read __version__ from ogre_mesh_viewer.py" >&2
+    exit 1
+fi
 SOURCE_DIR="winpkg/ogre-meshviewer_${VERSION}-win64"
 
 if [ ! -d "$SOURCE_DIR" ]; then

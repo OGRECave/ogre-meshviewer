@@ -75,14 +75,15 @@ def style_viewer(style):
         (panel, (ImGui.Col_WindowBg, ImGui.Col_PopupBg, ImGui.Col_MenuBarBg, ImGui.Col_TitleBg,
                  ImGui.Col_ScrollbarBg)),
         (surface, (ImGui.Col_Header, ImGui.Col_FrameBg, ImGui.Col_TableHeaderBg, ImGui.Col_TableBorderLight)),
-        (border, (ImGui.Col_Border, ImGui.Col_Separator, ImGui.Col_Button, ImGui.Col_ResizeGrip,
+        (border, (ImGui.Col_Border, ImGui.Col_Separator, ImGui.Col_Button,
                   ImGui.Col_TableBorderStrong, ImGui.Col_ScrollbarGrab)),
         (hover, (ImGui.Col_HeaderHovered, ImGui.Col_ButtonHovered, ImGui.Col_FrameBgHovered,
                  ImGui.Col_TitleBgActive, ImGui.Col_ScrollbarGrabHovered)),
         (active, (ImGui.Col_HeaderActive, ImGui.Col_ButtonActive, ImGui.Col_FrameBgActive,
-                  ImGui.Col_ResizeGripHovered, ImGui.Col_SeparatorHovered, ImGui.Col_ScrollbarGrabActive)),
+                  ImGui.Col_SeparatorHovered, ImGui.Col_ScrollbarGrabActive)),
         (accent, (ImGui.Col_CheckMark, ImGui.Col_TextLink, ImGui.Col_SliderGrab, ImGui.Col_SliderGrabActive,
-                  ImGui.Col_ResizeGripActive, ImGui.Col_SeparatorActive)),
+                  ImGui.Col_ResizeGrip, ImGui.Col_ResizeGripHovered, ImGui.Col_ResizeGripActive,
+                  ImGui.Col_SeparatorActive)),
     ):
         for slot in slots:
             style.setColor(slot, ImGui.ImVec4(*rgb, 1))

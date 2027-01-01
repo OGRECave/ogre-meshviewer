@@ -642,22 +642,26 @@ class MeshViewerGui(Ogre.RenderTargetListener):
             if mesh.hasVertexAnimation():
                 ImGui.Text("\uf1e0 Vertex Animations")
 
+            play, reset = "\uf04b Play", "\uf048 Reset"
+            label_width = max(ImGui.CalcTextSize(play).x, ImGui.CalcTextSize(reset).x)
+            button_size = ImGui.ImVec2(label_width + 2 * ImGui.GetStyle().FramePadding.x, 0)
             for name, astate in states.items():
                 if ImGui.TreeNode(name):
                     ImGui.PushID(name)
                     if astate.getEnabled():
-                        if ImGui.Button("\uf048 Reset"):
+                        if ImGui.Button(reset, button_size):
                             astate.setEnabled(False)
                             astate.setTimePosition(0)
                             if name in self.app.active_controllers:
                                 controller_mgr.destroyController(self.app.active_controllers[name])
-                    elif ImGui.Button("\uf04b Play"):
+                    elif ImGui.Button(play, button_size):
                         astate.setEnabled(True)
                         self.app.active_controllers[name] = controller_mgr.createFrameTimePassthroughController(
                             Ogre.AnimationStateControllerValue.create(astate, True))
 
                     if astate.getLength() > 0:
                         ImGui.SameLine()
+                        ImGui.SetNextItemWidth(-1)
                         changed, value = ImGui.SliderFloat("", astate.getTimePosition(), 0, astate.getLength(), "%.3fs")
                         if changed:
                             astate.setEnabled(True)

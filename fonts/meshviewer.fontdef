@@ -10,8 +10,17 @@ font Icons
 font UIText
 {
 	type 		truetype
-	source 		Ubuntu-B.ttf
+	source 		Ubuntu-R.ttf
 	size 		15
+	resolution 	96
+	merge_fonts Icons
+}
+
+font UIHeading
+{
+	type 		truetype
+	source 		Ubuntu-B.ttf
+	size 		16
 	resolution 	96
 	merge_fonts Icons
 }

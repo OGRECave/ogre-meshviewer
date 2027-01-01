@@ -271,7 +271,7 @@ class MeshViewerGui(Ogre.RenderTargetListener):
 
         self.app = app
 
-        self.highlighted = -1
+        self.highlighted = None
         self.orig_mat = None
         self.logwin = app.logwin
 
@@ -453,6 +453,11 @@ class MeshViewerGui(Ogre.RenderTargetListener):
         ImGui.PopFont()
         return expanded
 
+    def clear_highlight(self):
+        if self.highlighted is not None:
+            self.highlighted.setMaterial(self.orig_mat)
+            self.highlighted = self.orig_mat = None
+
     def preRenderTargetUpdate(self, evt):
         if not self.app.cam.getViewport().getOverlaysEnabled():
             return
@@ -546,6 +551,7 @@ class MeshViewerGui(Ogre.RenderTargetListener):
 
         self.logwin.draw()
 
+        self.clear_highlight()
         if entity is None:
             # no sidebar yet when loading .scene
             return
@@ -562,8 +568,6 @@ class MeshViewerGui(Ogre.RenderTargetListener):
         flags = ImGui.WindowFlags_NoTitleBar | ImGui.WindowFlags_NoMove
         ImGui.Begin("MeshProps", None, flags)
         ImGui.Text("\uf016 "+mesh.getName())
-
-        highlight = -1
 
         if self.section("Geometry"):
             if mesh.sharedVertexData:
@@ -586,7 +590,9 @@ class MeshViewerGui(Ogre.RenderTargetListener):
                     label += ": " + submesh_names[i]
                 submesh_details = ImGui.TreeNode(label)
                 if ImGui.IsItemHovered():
-                    highlight = i
+                    self.highlighted = entity.getSubEntity(i)
+                    self.orig_mat = Ogre.MaterialPtr(self.highlighted.getMaterial())
+                    self.highlighted.setMaterial(self.app.highlight_mat)
 
                 if submesh_details:
                     ImGui.BulletText("Material:")
@@ -612,15 +618,6 @@ class MeshViewerGui(Ogre.RenderTargetListener):
 
             if mesh.getEdgeList():
                 ImGui.Text("\uf05a EdgeLists present")
-
-        if self.highlighted > -1:
-            entity.getSubEntities()[self.highlighted].setMaterial(self.orig_mat)
-            self.highlighted = -1
-
-        if highlight > -1:
-            self.orig_mat = Ogre.MaterialPtr(entity.getSubEntities()[highlight].getMaterial())
-            entity.getSubEntities()[highlight].setMaterial(self.app.highlight_mat)
-            self.highlighted = highlight
 
         animations = entity.getAllAnimationStates()
         if animations is not None and self.section("Animations"):
@@ -1056,7 +1053,7 @@ class MeshViewer(OgreBites.ApplicationContext, OgreBites.InputListener):
         # Release everything that was created on behalf of this Root while the
         # managers owning it are still alive. MaterialPtr destructors need a
         # live MaterialManager and the debug drawer needs the buffer manager.
-        self.gui.orig_mat = None
+        self.gui.clear_highlight()
         self.highlight_mat = None
         self.grid_floor = None
         self.entity = None

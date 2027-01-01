@@ -447,10 +447,10 @@ class MeshViewerGui(Ogre.RenderTargetListener):
         app.asset_root = app.pending_asset_root = None
         app.reload()
 
-    def section(self, label, default_open=False):
+    def section(self, label, count=None):
+        if count is not None:
+            label = f"{label} ({count})###{label}"
         ImGui.PushFont(self.heading_font, 0)
-        if default_open:
-            ImGui.SetNextItemOpen(True, ImGui.Cond_Once)
         expanded = ImGui.CollapsingHeader(label)
         ImGui.PopFont()
         return expanded
@@ -571,7 +571,7 @@ class MeshViewerGui(Ogre.RenderTargetListener):
         ImGui.Begin("MeshProps", None, flags)
         ImGui.Text("\uf016 "+mesh.getName())
 
-        if self.section("Geometry"):
+        if self.section("Geometry", mesh.getNumSubMeshes()):
             if mesh.sharedVertexData:
                 if ImGui.TreeNode(f"Shared Vertices: {mesh.sharedVertexData.vertexCount}"):
                     show_vertex_decl(mesh.sharedVertexData.vertexDeclaration)
@@ -622,7 +622,8 @@ class MeshViewerGui(Ogre.RenderTargetListener):
                 ImGui.Text("\uf05a EdgeLists present")
 
         animations = entity.getAllAnimationStates()
-        if animations is not None and self.section("Animations"):
+        states = animations.getAnimationStates() if animations is not None else None
+        if states is not None and self.section("Animations", len(states)):
             controller_mgr = Ogre.ControllerManager.getSingleton()
 
             if entity.hasSkeleton():
@@ -631,7 +632,7 @@ class MeshViewerGui(Ogre.RenderTargetListener):
             if mesh.hasVertexAnimation():
                 ImGui.Text("\uf1e0 Vertex Animations")
 
-            for name, astate in animations.getAnimationStates().items():
+            for name, astate in states.items():
                 if ImGui.TreeNode(name):
                     ImGui.PushID(name)
                     if astate.getEnabled():

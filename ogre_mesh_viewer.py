@@ -4,6 +4,7 @@ __version__ = "26.12"
 
 import os
 import time
+from pathlib import Path
 
 
 def _enable_high_dpi():
@@ -168,6 +169,27 @@ class MaterialCreator(Ogre.MeshSerializerListener):
 
     def processMeshCompleted(self, mesh): pass
 
+class LocalResourceFallback(Ogre.ResourceLoadingListener):
+    def __init__(self, app):
+        Ogre.ResourceLoadingListener.__init__(self)
+        self.app = app
+
+    def resourceLoading(self, name, group, resource):
+        rgm = Ogre.ResourceGroupManager.getSingleton()
+        p = Path(name.replace("\\", "/"))
+        # Only patch UserData; skip resolvable assets and rooted/traversing names.
+        if self.app.asset_root is not None or self.app.pending_asset_root is not None or \
+           group != RGN_USERDATA or p.anchor or ".." in p.parts or rgm.resourceExists(group, name):
+            return
+        root = Path(self.app.filedir or ".").resolve()
+        while root != root.parent:  # stop before filesystem root
+            # First ancestor that resolves the relative path is the implied asset root.
+            if (root / p).is_file():
+                if not rgm.resourceLocationExists(str(root), group):
+                    self.app.pending_asset_root = (name, root)
+                return
+            root = root.parent
+
 class LogWindow(Ogre.LogListener):
     def __init__(self):
         Ogre.LogListener.__init__(self)
@@ -302,6 +324,43 @@ class MeshViewerGui(Ogre.RenderTargetListener):
         ImGui.Text("\uf252 Loading..            ")
         ImGui.End()
 
+    def draw_asset_root_prompt(self):
+        if self.app.pending_asset_root is None:
+            return
+        asset, root = self.app.pending_asset_root
+        win = self.app.getRenderWindow()
+        width = min(max(460.0, ImGui.GetFontSize() * 36.0), win.getWidth() - 32.0)
+        ImGui.SetNextWindowPos(ImGui.ImVec2(win.getWidth() * 0.5, win.getHeight() * 0.5), ImGui.Cond_Always, ImGui.ImVec2(0.5, 0.5))
+        ImGui.SetNextWindowSizeConstraints(ImGui.ImVec2(width, 0), ImGui.ImVec2(width, 10000))
+        flags = ImGui.WindowFlags_NoTitleBar | ImGui.WindowFlags_NoResize | ImGui.WindowFlags_NoMove | \
+                ImGui.WindowFlags_NoSavedSettings | ImGui.WindowFlags_AlwaysAutoResize
+        ImGui.Begin("Add Asset Root", None, flags)
+
+        ImGui.Text("Resource")
+        ImGui.PushFont(self.logwin.font, 0)
+        ImGui.TextWrapped(printable(asset))
+        ImGui.PopFont()
+        ImGui.Text("needs this folder as a resource location:")
+        ImGui.PushFont(self.logwin.font, 0)
+        ImGui.TextWrapped(printable(str(root)))
+        ImGui.PopFont()
+        ImGui.Spacing()
+        ImGui.Separator()
+        ImGui.Spacing()
+
+        spacing = ImGui.GetStyle().ItemSpacing.x
+        button_width = (ImGui.GetContentRegionAvail().x - spacing) * 0.5
+        add = ImGui.Button("Add location", ImGui.ImVec2(button_width, 0))
+        ImGui.SameLine()
+        continue_ = ImGui.Button("Continue", ImGui.ImVec2(button_width, 0))
+        ImGui.End()
+
+        if add or continue_:
+            self.app.asset_root = root if add else False
+            self.app.pending_asset_root = None
+            if add:
+                self.app.reload()
+
     def draw_material(self, matname):
         if not ImGui.Begin("Material Details", True, 0)[1]:
             self.show_material = None
@@ -350,6 +409,7 @@ class MeshViewerGui(Ogre.RenderTargetListener):
             return
 
         app.infile = infile
+        app.asset_root = app.pending_asset_root = None
         app.reload()
 
     def preRenderTargetUpdate(self, evt):
@@ -357,6 +417,10 @@ class MeshViewerGui(Ogre.RenderTargetListener):
             return
 
         Ogre.Overlay.ImGuiOverlay.NewFrame()
+
+        if self.app.pending_asset_root is not None:
+            self.draw_asset_root_prompt()
+            return
 
         entity = self.app.entity
 
@@ -635,6 +699,8 @@ class MeshViewer(OgreBites.ApplicationContext, OgreBites.InputListener):
 
         self.active_controllers = {}
 
+        self.asset_root = self.pending_asset_root = None  # approved: Path, ignored: False
+
         self.next_rendersystem = ""
         self.next_campose = None
 
@@ -807,6 +873,10 @@ class MeshViewer(OgreBites.ApplicationContext, OgreBites.InputListener):
         if not rgm.resourceLocationExists(self.filedir, RGN_USERDATA):
             rgm.addResourceLocation(self.filedir, "FileSystem", RGN_USERDATA)
 
+        self.pending_asset_root = None
+        self.fallback_listener = LocalResourceFallback(self)
+        rgm.setLoadingListener(self.fallback_listener)
+
         # add fonts to default resource group
         rgm.addResourceLocation(os.path.dirname(__file__) + "/fonts", "FileSystem", RGN_MESHVIEWER)
 
@@ -827,6 +897,11 @@ class MeshViewer(OgreBites.ApplicationContext, OgreBites.InputListener):
             self.getRoot().setRenderSystem(self.getRoot().getRenderSystemByName(self.next_rendersystem))
 
         OgreBites.ApplicationContext.setup(self)
+
+        # Add after scripts are parsed so the mesh-local material is not parsed twice.
+        rgm = Ogre.ResourceGroupManager.getSingleton()
+        if self.asset_root and not rgm.resourceLocationExists(str(self.asset_root), RGN_USERDATA):
+            rgm.addResourceLocation(str(self.asset_root), "FileSystem", RGN_USERDATA, True)
 
         self.restart = False
         imgui_overlay = self.initialiseImGui()

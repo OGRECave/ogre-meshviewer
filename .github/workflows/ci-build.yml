@@ -14,7 +14,7 @@ jobs:
         sudo apt update
         sudo apt install -y python3-venv python3-tk xvfb libxrandr2 libegl1
         python3 -m venv .venv
-        .venv/bin/pip install "ogre-python==14.6.4" pylint
+        .venv/bin/pip install "ogre-python==14.6.6" pylint
     - name: Test
       run: |
         .venv/bin/pylint *.py

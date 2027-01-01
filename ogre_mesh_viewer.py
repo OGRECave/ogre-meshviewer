@@ -567,7 +567,7 @@ class MeshViewerGui(Ogre.RenderTargetListener):
         mesh = entity.getMesh()
 
         ImGui.SetNextWindowSize(ImGui.ImVec2(300, ImGui.GetFontSize()*25), ImGui.Cond_FirstUseEver)
-        ImGui.SetNextWindowPos(ImGui.ImVec2(0, ImGui.GetFontSize()*1.5))
+        ImGui.SetNextWindowPos(ImGui.ImVec2(0, ImGui.GetFrameHeight() + ImGui.GetStyle().ItemSpacing.y))
         flags = ImGui.WindowFlags_NoTitleBar | ImGui.WindowFlags_NoMove
         ImGui.Begin("MeshProps", None, flags)
         name = printable(mesh.getName())

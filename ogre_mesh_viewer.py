@@ -54,6 +54,38 @@ VET2STR = ("float", "float2", "float3", "float4", "ERROR",
 
 ROP2STR = ("ERROR", "Point List", "Line List", "Line Strip", "Triangle List", "Triangle Strip", "Triangle Fan")
 
+def style_viewer(style):
+    style.WindowPadding = ImGui.ImVec2(14, 12)
+    style.FramePadding = ImGui.ImVec2(8, 5)
+    style.ItemSpacing = ImGui.ImVec2(9, 7)
+    style.IndentSpacing = 18
+    style.ScrollbarSize = 12
+    style.FrameRounding = 3
+    style.GrabRounding = 3
+
+    panel = (0.105, 0.12, 0.14)
+    surface = (0.16, 0.18, 0.21)
+    border = (0.23, 0.26, 0.30)
+    hover = (0.19, 0.30, 0.30)
+    active = (0.14, 0.38, 0.33)
+    accent = (0.44, 0.86, 0.70)
+    for rgb, slots in (
+        ((0.92, 0.94, 0.96), (ImGui.Col_Text,)),
+        ((0.66, 0.71, 0.77), (ImGui.Col_TextDisabled,)),
+        (panel, (ImGui.Col_WindowBg, ImGui.Col_PopupBg, ImGui.Col_MenuBarBg, ImGui.Col_TitleBg)),
+        (surface, (ImGui.Col_Header, ImGui.Col_FrameBg, ImGui.Col_TableHeaderBg)),
+        (border, (ImGui.Col_Border, ImGui.Col_Separator, ImGui.Col_Button, ImGui.Col_ResizeGrip)),
+        (hover, (ImGui.Col_HeaderHovered, ImGui.Col_ButtonHovered, ImGui.Col_FrameBgHovered,
+                 ImGui.Col_TitleBgActive)),
+        (active, (ImGui.Col_HeaderActive, ImGui.Col_ButtonActive, ImGui.Col_FrameBgActive,
+                  ImGui.Col_ResizeGripHovered, ImGui.Col_SeparatorHovered)),
+        (accent, (ImGui.Col_CheckMark, ImGui.Col_TextLink, ImGui.Col_SliderGrab, ImGui.Col_SliderGrabActive,
+                  ImGui.Col_ResizeGripActive, ImGui.Col_SeparatorActive)),
+    ):
+        for slot in slots:
+            style.setColor(slot, ImGui.ImVec4(*rgb, 1))
+
+
 def show_vertex_decl(decl):
     flags = ImGui.TableFlags_Borders | ImGui.TableFlags_SizingStretchProp
     if not ImGui.BeginTable("vertexDecl", 3, flags):
@@ -228,13 +260,14 @@ class LogWindow(Ogre.LogListener):
 
 class MeshViewerGui(Ogre.RenderTargetListener):
 
-    def __init__(self, app):
+    def __init__(self, app, heading_font):
         Ogre.RenderTargetListener.__init__(self)
         self.show_about = False
         self.show_metrics = False
         self.show_render_settings = False
         self.show_material = None
         self.side_panel_visible = True
+        self.heading_font = heading_font
 
         self.app = app
 
@@ -412,6 +445,14 @@ class MeshViewerGui(Ogre.RenderTargetListener):
         app.asset_root = app.pending_asset_root = None
         app.reload()
 
+    def section(self, label, default_open=False):
+        ImGui.PushFont(self.heading_font, 0)
+        if default_open:
+            ImGui.SetNextItemOpen(True, ImGui.Cond_Once)
+        expanded = ImGui.CollapsingHeader(label)
+        ImGui.PopFont()
+        return expanded
+
     def preRenderTargetUpdate(self, evt):
         if not self.app.cam.getViewport().getOverlaysEnabled():
             return
@@ -524,7 +565,7 @@ class MeshViewerGui(Ogre.RenderTargetListener):
 
         highlight = -1
 
-        if ImGui.CollapsingHeader("Geometry"):
+        if self.section("Geometry"):
             if mesh.sharedVertexData:
                 if ImGui.TreeNode(f"Shared Vertices: {mesh.sharedVertexData.vertexCount}"):
                     show_vertex_decl(mesh.sharedVertexData.vertexDeclaration)
@@ -582,7 +623,7 @@ class MeshViewerGui(Ogre.RenderTargetListener):
             self.highlighted = highlight
 
         animations = entity.getAllAnimationStates()
-        if animations is not None and ImGui.CollapsingHeader("Animations"):
+        if animations is not None and self.section("Animations"):
             controller_mgr = Ogre.ControllerManager.getSingleton()
 
             if entity.hasSkeleton():
@@ -615,7 +656,7 @@ class MeshViewerGui(Ogre.RenderTargetListener):
                     ImGui.TreePop()
 
         lod_count = mesh.getNumLodLevels()
-        if lod_count > 1 and ImGui.CollapsingHeader("LOD levels"):
+        if lod_count > 1 and self.section("Level of detail"):
             if self.lod_idx_override > -1:
                 entity.setMeshLodBias(1, self.lod_idx_override, self.lod_idx_override)
             else:
@@ -641,7 +682,7 @@ class MeshViewerGui(Ogre.RenderTargetListener):
                     # force this LOD level
                     entity.setMeshLodBias(1, i, i)
 
-        if ImGui.CollapsingHeader("Bounds"):
+        if self.section("Bounds"):
             bounds = mesh.getBounds()
 
             if ImGui.BeginTable("Bounds", 4, ImGui.TableFlags_SizingStretchProp):
@@ -652,7 +693,7 @@ class MeshViewerGui(Ogre.RenderTargetListener):
                 draw_lbl_table_row("Radius", (mesh.getBoundingSphereRadius(), None, None), ("{0:.2f}", None, None), ((1, 1, 1, 1), None, None))
                 ImGui.EndTable()
 
-        if self.app.attach_node and ImGui.CollapsingHeader("Transform"):
+        if self.app.attach_node and self.section("Transform"):
             enode = entity.getParentSceneNode()
 
             if ImGui.BeginTable("Transform", 4, ImGui.TableFlags_SizingStretchProp):
@@ -919,12 +960,14 @@ class MeshViewer(OgreBites.ApplicationContext, OgreBites.InputListener):
         # HiDPI
         pixel_ratio = self.getDisplayDPI() / 96
         Ogre.Overlay.OverlayManager.getSingleton().setPixelRatio(pixel_ratio)
+        style_viewer(ImGui.GetStyle())
         ImGui.GetStyle().ScaleAllSizes(pixel_ratio)
 
         # for picking
         self.ray_query = scn_mgr.createRayQuery(Ogre.Ray())
 
         imgui_overlay.addFont("UIText", RGN_MESHVIEWER)
+        heading_font = imgui_overlay.addFont("UIHeading", RGN_MESHVIEWER)
         self.logwin.font = imgui_overlay.addFont("LogText", RGN_MESHVIEWER)
 
         imgui_overlay.show()
@@ -944,9 +987,9 @@ class MeshViewer(OgreBites.ApplicationContext, OgreBites.InputListener):
         camnode.attachObject(self.cam)
 
         vp = self.getRenderWindow().addViewport(self.cam)
-        vp.setBackgroundColour((.3, .3, .3))
+        vp.setBackgroundColour((.24, .26, .29))
 
-        self.gui = MeshViewerGui(self)
+        self.gui = MeshViewerGui(self, heading_font)
         self.getRenderWindow().addListener(self.gui)
 
         # imgui needs warmup to render on first frame

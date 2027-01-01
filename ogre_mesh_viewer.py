@@ -569,7 +569,17 @@ class MeshViewerGui(Ogre.RenderTargetListener):
         ImGui.SetNextWindowPos(ImGui.ImVec2(0, ImGui.GetFontSize()*1.5))
         flags = ImGui.WindowFlags_NoTitleBar | ImGui.WindowFlags_NoMove
         ImGui.Begin("MeshProps", None, flags)
-        ImGui.Text("\uf016 "+mesh.getName())
+        name = printable(mesh.getName())
+        available = ImGui.GetContentRegionAvail().x
+        ImGui.PushFont(self.heading_font, 0)
+        ImGui.TextUnformatted(f"\uf016 {name}")
+        ImGui.PopFont()
+        if ImGui.GetItemRectSize().x > available and ImGui.BeginItemTooltip():
+            ImGui.PushTextWrapPos(ImGui.GetFontSize() * 30)
+            ImGui.TextUnformatted(name)
+            ImGui.PopTextWrapPos()
+            ImGui.EndTooltip()
+        ImGui.Separator()
 
         if self.section("Geometry", mesh.getNumSubMeshes()):
             if mesh.sharedVertexData:
@@ -577,7 +587,7 @@ class MeshViewerGui(Ogre.RenderTargetListener):
                     show_vertex_decl(mesh.sharedVertexData.vertexDeclaration)
                     ImGui.TreePop()
             else:
-                ImGui.Text("Shared Vertices: None")
+                ImGui.TextDisabled("Shared Vertices: None")
 
             submesh_names = {}
             try:
@@ -619,7 +629,7 @@ class MeshViewerGui(Ogre.RenderTargetListener):
                     ImGui.TreePop()
 
             if mesh.getEdgeList():
-                ImGui.Text("\uf05a EdgeLists present")
+                ImGui.TextDisabled("\uf05a Edge lists present")
 
         animations = entity.getAllAnimationStates()
         states = animations.getAnimationStates() if animations is not None else None

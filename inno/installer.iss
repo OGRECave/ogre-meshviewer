@@ -6,7 +6,7 @@
 ;   ./inno/create_win_installer.sh
 
 #ifndef MyAppVersion
-  #define MyAppVersion "26.12"
+  #define MyAppVersion "27.01"
 #endif
 
 #ifndef SourceDir
